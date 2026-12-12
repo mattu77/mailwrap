@@ -55,7 +55,7 @@ const lastAuto = new Map<string, number>()
 
 interface Cred { username: string; password: string }
 
-function loadCred(key: string): Cred | null {
+export function loadCred(key: string): Cred | null {
   const all = store.get('httpAuth')
   const e = all[key]
   if (!e) return null
@@ -67,7 +67,7 @@ function loadCred(key: string): Cred | null {
   }
 }
 
-function saveCred(key: string, username: string, password: string): void {
+export function saveCred(key: string, username: string, password: string): void {
   if (!safeStorage.isEncryptionAvailable()) return
   const all = { ...store.get('httpAuth') }
   all[key] = { username, password: safeStorage.encryptString(password).toString('base64') }

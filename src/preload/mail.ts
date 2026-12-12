@@ -156,6 +156,30 @@ function rcNotify(p: NotifyPayload): void {
 if (isRoundcube) {
   const inject = (): void => void webFrame.executeJavaScript(rcHook).catch(() => undefined)
   window.addEventListener('DOMContentLoaded', inject)
+  // Sign-in: fill and submit the login form with the saved password (see main/webmailauth.ts).
+  window.addEventListener('DOMContentLoaded', async () => {
+    const user = document.querySelector<HTMLInputElement>('#rcmloginuser')
+    const pass = document.querySelector<HTMLInputElement>('#rcmloginpwd')
+    const form = user?.form
+    if (!user || !pass || !form) {
+      // Roundcube's error pages have no login form either; only a working mailbox counts as signed in.
+      if (/[?&]_task=(mail|addressbook|settings)\b/.test(location.search)) ipcRenderer.send('webmail:signed-in')
+      return
+    }
+    let auto = false
+    form.addEventListener('submit', () => {
+      if (!auto) ipcRenderer.send('webmail:submitted', user.value, pass.value)
+    }, true)
+    const cred = (await ipcRenderer.invoke('webmail:login-form')) as { username: string; password: string; submit: boolean } | null
+    if (!cred) return
+    if (!user.value) user.value = cred.username
+    if (!cred.submit) return
+    pass.value = cred.password
+    auto = true
+    const btn = form.querySelector<HTMLElement>('#rcmloginsubmit, [type=submit]')
+    if (btn) btn.click()
+    else form.requestSubmit()
+  })
   window.addEventListener('message', (ev) => {
     const d = ev.data
     if (ev.source !== window || !d) return

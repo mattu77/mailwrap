@@ -1,3 +1,4 @@
+import { forgetWebmailCred, installWebmailAuth } from './webmailauth'
 import { app, BrowserWindow, ipcMain, globalShortcut, Menu, dialog } from 'electron'
 import { join } from 'node:path'
 import { writeFile, unlink, mkdir } from 'node:fs/promises'
@@ -45,6 +46,8 @@ async function applyAutostart(enabled: boolean): Promise<void> {
     await unlink(file).catch(() => undefined)
     return
   }
+  // Never point login at a development build (the bare electron binary would start without the app).
+  if (!app.isPackaged) return
   const exec = process.env.APPIMAGE ?? process.execPath
   await mkdir(dir, { recursive: true })
   await writeFile(
@@ -54,11 +57,15 @@ async function applyAutostart(enabled: boolean): Promise<void> {
 }
 
 function main(): void {
+  // The login entry stores the path of the copy that enabled it; after an upgrade or a move (e.g. a
+  // versioned AppImage) it would keep starting the old one. Rewrite it with this copy on every start.
+  if (st.store.get('settings').autostart && !process.env.MAILWRAP_SELFTEST) applyAutostart(true).catch(() => undefined)
   const hidden = process.argv.includes('--hidden') || st.store.get('settings').startMinimized
   const win = createWindow(!hidden)
   createTray()
   installNotifications()
   installHttpAuth()
+  installWebmailAuth()
   acc.onChange(refresh)
   acc.attach(win)
   win.webContents.on('did-finish-load', refresh)
@@ -75,6 +82,7 @@ function main(): void {
   })
   ipcMain.handle('accounts:remove', (_e, id: string) => {
     acc.destroyView(id)
+    forgetWebmailCred(id)
     st.removeAccount(id)
     refresh()
   })

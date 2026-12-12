@@ -58,7 +58,15 @@ export function attach(window: BrowserWindow): void {
   window.on('unmaximize', layout)
   window.on('enter-full-screen', layout)
   window.on('leave-full-screen', layout)
-  for (const a of store.get('accounts')) ensureView(a)
+  // One broken account (e.g. a service this version does not know) must not stop the others,
+  // the tray menu or the IPC handlers from coming up.
+  for (const a of store.get('accounts')) {
+    try {
+      ensureView(a)
+    } catch (err) {
+      console.error(`[mailwrap] account ${a.label} (${a.service}) not loaded:`, err)
+    }
+  }
   const saved = store.get('activeId')
   const first = store.get('accounts')[0]?.id ?? null
   setActive(saved && views.has(saved) ? saved : first)
@@ -85,6 +93,7 @@ let raised: WebContentsView | undefined
 export function ensureView(acct: Account): WebContentsView {
   let v = views.get(acct.id)
   if (v) return v
+  if (!homeUrl(acct)) throw new Error(`no address for service "${acct.service}"`)
   const s = session.fromPartition(partitionFor(acct.id))
   configureSession(s)
   v = new WebContentsView({

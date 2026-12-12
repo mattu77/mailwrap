@@ -18,8 +18,10 @@ the same source.
 - Roundcube: add the account with your webmail address (e.g. `mail.example.com`).
   Notifications need no setting: new rows that Roundcube adds on its periodic
   refresh are announced with sender and subject; mail arriving while another
-  folder is open is announced from the Inbox unread count. The login survives
-  app restarts while the server-side session is still valid.
+  folder is open is announced from the Inbox unread count. The password typed
+  into Roundcube's login form is stored encrypted (system keyring) once the
+  login works, and used to sign in again when the server session has expired.
+  Settings → "Forget saved server passwords" removes it.
 - Unread count is parsed from the page title and shown as a badge in the sidebar
   and in the tray icon tooltip (icon gets a red dot when > 0).
 - Links outside Google/Microsoft domains (or the account's own Roundcube host)
